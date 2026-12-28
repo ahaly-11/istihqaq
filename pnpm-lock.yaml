@@ -85,8 +85,8 @@ importers:
         specifier: ^4.3.5
         version: 4.3.5(vite@7.3.8(@types/node@24.19.5)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16))
       '@tanstack/react-query':
-        specifier: ^5.108.9
-        version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
+        specifier: ^5.108.10
+        version: 5.108.10(@types/react@19.3.4)(react@19.3.1)
       '@testing-library/react':
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -95,7 +95,7 @@ importers:
         version: 11.37.2(@trpc/server@11.37.2(@types/express@4.17.21)(typescript@5.9.3))(typescript@5.9.3)
       '@trpc/react-query':
         specifier: ^11.37.2
-        version: 11.37.2(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@trpc/client@11.37.2(@trpc/server@11.37.2(@types/express@4.17.21)(typescript@5.9.3))(typescript@5.9.3))(@trpc/server@11.37.2(@types/express@4.17.21)(typescript@5.9.3))(react@19.3.1)(typescript@5.9.3)
+        version: 11.37.2(@tanstack/react-query@5.108.10(@types/react@19.3.4)(react@19.3.1))(@trpc/client@11.37.2(@trpc/server@11.37.2(@types/express@4.17.21)(typescript@5.9.3))(typescript@5.9.3))(@trpc/server@11.37.2(@types/express@4.17.21)(typescript@5.9.3))(react@19.3.1)(typescript@5.9.3)
       '@types/compression':
         specifier: ^1.8.1
         version: 1.8.1
@@ -127,8 +127,8 @@ importers:
         specifier: ^0.31.11
         version: 0.31.11
       esbuild:
-        specifier: ^0.25.12
-        version: 0.25.12
+        specifier: ^0.28.2
+        version: 0.28.2
       jsdom:
         specifier: ^29.1.1
         version: 29.1.1(@noble/hashes@2.5.1)
@@ -1467,11 +1467,11 @@ packages:
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
 
-  '@tanstack/query-core@5.108.9':
-    resolution: {integrity: sha512-ymbA7PTXmWQPAxCnw6FyOzsQuUQih6RbA0SE3hUIVitjIbgR0uni2RBg/hmCs5TiPJlQTidtDfwK6DRUrb7zRw==}
+  '@tanstack/query-core@5.108.10':
+    resolution: {integrity: sha512-/zvNRtTcdAwooC1zwUYbKBGS+/hEb2cBDqYK7fNjVIa4MiNlURN6LL4Eagb3ZQexJoIGcgSq8j2rW4SyFMFGEg==}
 
-  '@tanstack/react-query@5.108.9':
-    resolution: {integrity: sha512-YXyY8FDAJhBCoHvvHjbNCHsjIOgUMNMMmzrV+SMGzkMrLtxFOgPP7C0bvtEOQhYFmNqWVQa07xf93IbaX8aiww==}
+  '@tanstack/react-query@5.108.10':
+    resolution: {integrity: sha512-HkZpBMJxoi8ueAC2Zyz3QjcOIB6I0S6F2fkF07tH4M0SigD84rr+5VrIcavhfXgP9ihm67RE8WOiP53EpgzM6w==}
     peerDependencies:
       '@types/react': ^18 || ^19
       react: ^18 || ^19
@@ -4000,11 +4000,11 @@ snapshots:
       tailwindcss: 4.3.5
       vite: 7.3.8(@types/node@24.19.5)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)
 
-  '@tanstack/query-core@5.108.9': {}
+  '@tanstack/query-core@5.108.10': {}
 
-  '@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1)':
+  '@tanstack/react-query@5.108.10(@types/react@19.3.4)(react@19.3.1)':
     dependencies:
-      '@tanstack/query-core': 5.108.9
+      '@tanstack/query-core': 5.108.10
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.4
@@ -4035,9 +4035,9 @@ snapshots:
       '@trpc/server': 11.37.2(@types/express@4.17.21)(typescript@5.9.3)
       typescript: 5.9.3
 
-  '@trpc/react-query@11.37.2(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@trpc/client@11.37.2(@trpc/server@11.37.2(@types/express@4.17.21)(typescript@5.9.3))(typescript@5.9.3))(@trpc/server@11.37.2(@types/express@4.17.21)(typescript@5.9.3))(react@19.3.1)(typescript@5.9.3)':
+  '@trpc/react-query@11.37.2(@tanstack/react-query@5.108.10(@types/react@19.3.4)(react@19.3.1))(@trpc/client@11.37.2(@trpc/server@11.37.2(@types/express@4.17.21)(typescript@5.9.3))(typescript@5.9.3))(@trpc/server@11.37.2(@types/express@4.17.21)(typescript@5.9.3))(react@19.3.1)(typescript@5.9.3)':
     dependencies:
-      '@tanstack/react-query': 5.108.9(@types/react@19.3.4)(react@19.3.1)
+      '@tanstack/react-query': 5.108.10(@types/react@19.3.4)(react@19.3.1)
       '@trpc/client': 11.37.2(@trpc/server@11.37.2(@types/express@4.17.21)(typescript@5.9.3))(typescript@5.9.3)
       '@trpc/server': 11.37.2(@types/express@4.17.21)(typescript@5.9.3)
       react: 19.3.1
