@@ -8,6 +8,10 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    # The Node types change together with the Node version in .nvmrc.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -16,7 +20,19 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Long-term support versions, moved to the next one by hand after a full test run.
+    ignore:
+      - dependency-name: mysql
+        update-types: [version-update:semver-major]
+      - dependency-name: node
+        update-types: [version-update:semver-major]
   - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: weekly
+    # Long-term support versions, moved to the next one by hand after a full test run.
+    ignore:
+      - dependency-name: mysql
+        update-types: [version-update:semver-major]
+      - dependency-name: node
+        update-types: [version-update:semver-major]
