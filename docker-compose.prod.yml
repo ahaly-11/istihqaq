@@ -1,0 +1,129 @@
+# نشر الإنتاج بـ Docker Compose على أي خادم: التطبيق + MySQL 8 (وMinIO اختياريًا في آخر الملف).
+# الدليل الكامل: docs/deployment.md
+#
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+#
+# لا أسرار في هذا الملف. كل قيمة ${...} تأتي من البيئة: ملف .env.production على الخادم (يتجاهله git)، أو مخزن أسرار منصتك
+# (مثل Coolify أو Portainer). والصيغة ${VAR:?} تعني أنها إلزامية فيرفض Compose التشغيل بدونها.
+# HTTPS والنطاق مسؤولية وكيل عكسي أمام التطبيق (Caddy أو nginx أو Traefik أو موازن حمل سحابي).
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_ANALYTICS_ENDPOINT: ${VITE_ANALYTICS_ENDPOINT:-}
+        VITE_ANALYTICS_WEBSITE_ID: ${VITE_ANALYTICS_WEBSITE_ID:-}
+    restart: unless-stopped
+    expose:
+      - "3000"
+    # منشور على هذا الخادم وحده (127.0.0.1) افتراضيًا ليصل إليه وكيل عكسي على المضيف يتولى HTTPS.
+    # لا تجعله 0.0.0.0 بلا وكيل أمامه. على منصة تدير الوكيل بنفسها داخل شبكة Docker يكفي expose، واحذف ports.
+    ports:
+      - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOST: 0.0.0.0
+      # الخادم يسمح لأصل التحليلات في سياسة CSP، فيحتاج القيمة نفسها وقت التشغيل أيضًا (server/_core/securityHeaders.ts).
+      VITE_ANALYTICS_ENDPOINT: ${VITE_ANALYTICS_ENDPOINT:-}
+      # وكيل عكسي واحد أمام التطبيق = قفزة واحدة. اجعلها 2 إن كان أمامه CDN أيضًا (مثل Cloudflare).
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      # تطبيق الهجرات تلقائيًا قبل استقبال الطلبات.
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+      # كلمة مرور MySQL تُوضع داخل الرابط: استخدم حروفًا وأرقامًا فقط.
+      # allowPublicKeyRetrieval مقبول لأن الاتصال داخل شبكة Docker على الخادم نفسه. لقاعدة على خادم آخر استعمل TLS (docs/deployment.md).
+      DATABASE_URL: mysql://${MYSQL_USER:-support}:${MYSQL_PASSWORD:?}@mysql:3306/${MYSQL_DATABASE:-support_platform}?allowPublicKeyRetrieval=true
+      JWT_SECRET: ${JWT_SECRET:?}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?}
+      APPLICANT_SESSION_DAYS: ${APPLICANT_SESSION_DAYS:-30}
+      STAFF_SESSION_HOURS: ${STAFF_SESSION_HOURS:-12}
+      APPLICANT_SESSION_IDLE_DAYS: ${APPLICANT_SESSION_IDLE_DAYS:-7}
+      STAFF_SESSION_IDLE_MINUTES: ${STAFF_SESSION_IDLE_MINUTES:-60}
+      SMS_PROVIDER: ${SMS_PROVIDER:-webhook}
+      SMS_WEBHOOK_URL: ${SMS_WEBHOOK_URL:?}
+      SMS_WEBHOOK_TOKEN: ${SMS_WEBHOOK_TOKEN:-}
+      SMS_SENDER_NAME: ${SMS_SENDER_NAME:-}
+      # حدود الحماية من الإساءة. ارفعها إن جمعت شبكة جوال مستخدمين كثيرين خلف عنوان واحد.
+      OTP_DAILY_GLOBAL_LIMIT: ${OTP_DAILY_GLOBAL_LIMIT:-2000}
+      AUTH_IP_LIMIT_OTP_SEND: ${AUTH_IP_LIMIT_OTP_SEND:-5}
+      AUTH_IP_DAILY_LIMIT_OTP_SEND: ${AUTH_IP_DAILY_LIMIT_OTP_SEND:-200}
+      AUTH_IP_LIMIT_OTP_VERIFY: ${AUTH_IP_LIMIT_OTP_VERIFY:-10}
+      AUTH_IP_LIMIT_STAFF: ${AUTH_IP_LIMIT_STAFF:-10}
+      # ملف هوية الجهة داخل الحاوية. للملف خارج الصورة: اربطه بـ volume واذكر مساره هنا.
+      ORGANIZATION_PROFILE_PATH: ${ORGANIZATION_PROFILE_PATH:-}
+      # المجدول وسير العمل: true أو false فقط. WORKFLOW_FREEZE=true يوقف كل انتقالات الطلبات (صيانة أو طوارئ).
+      JOBS_ENABLED: ${JOBS_ENABLED:-true}
+      JOBS_INTERVAL_SECONDS: ${JOBS_INTERVAL_SECONDS:-300}
+      NOTIFY_SMS_ENABLED: ${NOTIFY_SMS_ENABLED:-false}
+      WORKFLOW_FREEZE: ${WORKFLOW_FREEZE:-false}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      STORAGE_LOCAL_DIR: /app/data/uploads
+      UPLOAD_DAILY_QUOTA_MB: ${UPLOAD_DAILY_QUOTA_MB:-200}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
+    # التطبيق يعمل بمستخدم غير root ولا يحتاج أي امتياز من النظام.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      # الملفات المرفوعة (محرك local). انسخه احتياطيًا مع قاعدة البيانات.
+      - app_data:/app/data
+    depends_on:
+      mysql:
+        condition: service_healthy
+    # فحص الصحة معرّف في Dockerfile: GET /healthz كل 30 ثانية.
+
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-support_platform}
+      MYSQL_USER: ${MYSQL_USER:-support}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    # عبر TCP عمدًا: خادم التهيئة المؤقت لا يستمع على الشبكة، فلا تُعد القاعدة جاهزة قبل اكتمالها.
+    healthcheck:
+      test:
+        ["CMD-SHELL", 'mysqladmin ping -h 127.0.0.1 -u root -p"$${MYSQL_ROOT_PASSWORD}" --silent']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  # ---------------------------------------------------------------------------
+  # اختياري: MinIO لمحرك s3 بدل المجلد المحلي. أزل علامات التعليق هنا وفي volumes،
+  # ثم اضبط في التطبيق: STORAGE_DRIVER=s3 وS3_ENDPOINT=http://minio:9000 وS3_BUCKET
+  # وS3_ACCESS_KEY_ID=${MINIO_ROOT_USER} وS3_SECRET_ACCESS_KEY=${MINIO_ROOT_PASSWORD}،
+  # وأنشئ الحاوية (bucket) من لوحة MinIO أو بأمر mc قبل أول رفع. ثبّت وسم الصورة بإصدار محدد بدل latest.
+  # ---------------------------------------------------------------------------
+  # minio:
+  #   image: minio/minio:latest
+  #   restart: unless-stopped
+  #   command: server /data --console-address ":9001"
+  #   environment:
+  #     MINIO_ROOT_USER: ${MINIO_ROOT_USER:?}
+  #     MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?}
+  #   volumes:
+  #     - minio_data:/data
+  #   healthcheck:
+  #     test: ["CMD", "mc", "ready", "local"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 10
+
+volumes:
+  app_data:
+  mysql_data:
+  # minio_data:

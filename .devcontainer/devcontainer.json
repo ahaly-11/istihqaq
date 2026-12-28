@@ -1,0 +1,19 @@
+{
+  // Development container for VS Code Dev Containers and GitHub Codespaces:
+  // Node 22 with pnpm (the image switches to the version pinned in package.json) plus a MySQL 8 service for the app and the integration tests.
+  "name": "Istihqaq platform",
+  "dockerComposeFile": "compose.yml",
+  "service": "workspace",
+  "workspaceFolder": "/workspaces/istihqaq",
+  "shutdownAction": "stopCompose",
+  "postCreateCommand": "sudo chown node:node node_modules && pnpm install --frozen-lockfile",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": { "label": "Istihqaq (pnpm dev)" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["esbenp.prettier-vscode", "vitest.explorer", "bradlc.vscode-tailwindcss"]
+    }
+  }
+}

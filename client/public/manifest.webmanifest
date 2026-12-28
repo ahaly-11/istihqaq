@@ -1,0 +1,15 @@
+{
+  "name": "منصة الدعم",
+  "short_name": "منصة الدعم",
+  "description": "منصة لتقديم طلبات الدعم ودراستها والقرار فيها وفق معايير منشورة.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#2C4A8A",
+  "background_color": "#F1F4FD",
+  "icons": [
+    { "src": "/pwa-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

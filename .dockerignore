@@ -1,0 +1,24 @@
+# Build context for the Dockerfile: keep it small and free of secrets and local data.
+
+# Dependencies and build output are produced inside the image
+**/node_modules
+.pnpm-store/
+dist/
+build/
+coverage/
+
+# Secrets and local environment files (set them in your platform's secret store instead)
+.env*
+
+# Local runtime data (uploads etc.) and logs
+data/
+*.log
+
+# Archives
+*.zip
+*.tgz
+
+# Not needed to build or run the app
+.git/
+.vscode/
+.idea/

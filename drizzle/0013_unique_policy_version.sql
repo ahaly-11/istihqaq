@@ -1,0 +1,1 @@
+ALTER TABLE `criteria_policy_versions` ADD CONSTRAINT `criteria_policy_versions_policy_version_uq` UNIQUE(`policyId`,`versionNumber`);

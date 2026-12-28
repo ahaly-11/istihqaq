@@ -1,0 +1,102 @@
+# Continuous integration: formatting, type check and the full test suite on Linux against a real MySQL 8,
+# the suite without a database on Windows, the production Docker image build, and a first run of the trial stack.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-linux:
+    name: Format, type check and tests (Linux, MySQL 8)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Fail instead of skipping when MySQL is unreachable.
+      TEST_MYSQL_REQUIRED: "1"
+      # A privacy check that stops holding fails the run instead of being listed as "todo".
+      STRICT_GATE: "1"
+      # Tests run in UTC by default, like the server. Phones do not, so this job runs them in Riyadh time.
+      TEST_TZ: Asia/Riyadh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # version comes from packageManager in package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Check formatting
+        run: pnpm format:check
+      - name: Type check (app, tests and scripts)
+        run: pnpm check
+      - name: Check documentation links
+        run: node scripts/checkDocLinks.mjs
+      # A schema change without its migration type-checks and then fails on a real database.
+      - name: Check that the migrations match the schema
+        env:
+          DATABASE_URL: mysql://unused@127.0.0.1/unused # "generate" only compares files
+        run: |
+          pnpm exec drizzle-kit generate
+          test -z "$(git status --porcelain -- drizzle)" || { git status --short -- drizzle; exit 1; }
+      - name: Start the test database (MySQL 8, in memory)
+        run: docker compose -f docker-compose.local.yml --profile test up -d --wait mysql-test
+      # The suite skips this one: it needs an empty database of its own.
+      - name: Apply every migration to a new database, then run them again
+        env:
+          MIGRATE_TEST_DATABASE_URL: mysql://root:istihqaq-test-root@127.0.0.1:33307/istihqaq_migrate?allowPublicKeyRetrieval=true
+        run: |
+          docker compose -f docker-compose.local.yml --profile test exec -T mysql-test \
+            sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE istihqaq_migrate"'
+          pnpm test server/_core/migrate.test.ts
+      - name: Run the test suite
+        run: pnpm test
+      - name: Stop the test database
+        if: always()
+        run: docker compose -f docker-compose.local.yml --profile test rm -sf mysql-test
+
+  test-windows:
+    name: Type check and tests (Windows, no database)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      # No MySQL on this runner: database suites skip by design, everything else must pass.
+      TEST_MYSQL_URL: "off"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Type check
+        run: pnpm check
+      - name: Run the test suite
+        run: pnpm test
+
+  docker-image:
+    name: Production image and first run (Docker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image (runs pnpm check and pnpm build inside)
+        run: docker build -t istihqaq-platform:ci .
+      # The way most people try the project. It starts from an empty database, which the test suite does not.
+      - name: Start the trial stack and load the demo data
+        run: bash scripts/local-up.sh
+      - name: Show the app log
+        if: failure()
+        run: docker compose -f docker-compose.local.yml logs app --tail 100

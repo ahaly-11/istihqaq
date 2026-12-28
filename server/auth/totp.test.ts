@@ -1,0 +1,53 @@
+import { authenticator } from "otplib";
+import { describe, expect, it } from "vitest";
+import {
+  formatManualSecret,
+  generateTotpSecret,
+  totpKeyUri,
+  totpQrDataUrl,
+  verifyTotpCode,
+} from "./totp";
+import { organizationDisplayName } from "../_core/organization";
+
+const at = (epoch: number) => authenticator.clone({ epoch });
+const NOW = 1_790_000_000_000;
+const step = Math.floor(NOW / 30_000);
+
+describe("التحقق الثنائي TOTP", () => {
+  const secret = generateTotpSecret();
+
+  it("ينشئ سرًا base32 من 160 بت ورابط otpauth باسم المنصة وصورة QR", async () => {
+    expect(secret).toMatch(/^[A-Z2-7]{32}$/);
+    const uri = totpKeyUri("staff@example.org", secret);
+    expect(uri.startsWith("otpauth://totp/")).toBe(true);
+    expect(uri).toContain(`secret=${secret}`);
+    expect(uri).toContain(`issuer=${encodeURIComponent(organizationDisplayName())}`);
+    expect(await totpQrDataUrl(uri)).toMatch(/^data:image\/png;base64,/);
+    expect(formatManualSecret("ABCDEFGHIJ")).toBe("ABCD EFGH IJ");
+  });
+
+  it("يقبل الرمز الحالي والخطوة المجاورة فقط (نافذة 1)", () => {
+    expect(verifyTotpCode(secret, at(NOW).generate(secret), null, NOW)).toBe(step);
+    expect(verifyTotpCode(secret, at(NOW - 30_000).generate(secret), null, NOW)).toBe(step - 1);
+    expect(verifyTotpCode(secret, at(NOW + 30_000).generate(secret), null, NOW)).toBe(step + 1);
+    expect(verifyTotpCode(secret, at(NOW - 90_000).generate(secret), null, NOW)).toBeNull();
+    expect(verifyTotpCode(secret, at(NOW + 90_000).generate(secret), null, NOW)).toBeNull();
+  });
+
+  it("يرفض إعادة استخدام الرمز نفسه أو رمزًا أقدم من آخر خطوة مقبولة", () => {
+    const code = at(NOW).generate(secret);
+    expect(verifyTotpCode(secret, code, step, NOW)).toBeNull();
+    expect(verifyTotpCode(secret, at(NOW - 30_000).generate(secret), step, NOW)).toBeNull();
+    expect(verifyTotpCode(secret, at(NOW + 30_000).generate(secret), step, NOW)).toBe(step + 1);
+  });
+
+  it("يرفض الصيغ غير الصالحة ويقبل الأرقام العربية والمسافات", () => {
+    const code = at(NOW).generate(secret);
+    const arabic = code.replace(/\d/g, digit => String.fromCharCode(0x0660 + Number(digit)));
+    expect(verifyTotpCode(secret, arabic, null, NOW)).toBe(step);
+    expect(verifyTotpCode(secret, `${code.slice(0, 3)} ${code.slice(3)}`, null, NOW)).toBe(step);
+    expect(verifyTotpCode(secret, "12345", null, NOW)).toBeNull();
+    expect(verifyTotpCode(secret, "abcdef", null, NOW)).toBeNull();
+    expect(verifyTotpCode("not base32 !!", code, null, NOW)).toBeNull();
+  });
+});

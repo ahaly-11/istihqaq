@@ -1,0 +1,146 @@
+# =============================================================================
+# بيئة التجربة المحلية المتكاملة — على جهازك فقط، وليست للإنتاج.
+#
+# التشغيل السريع:   bash scripts/local-up.sh   (Linux أو macOS أو Git Bash)
+#               أو .\scripts\local-up.ps1     (Windows PowerShell)
+# أو يدويًا:
+#   docker compose -f docker-compose.local.yml up -d --build
+#   docker compose -f docker-compose.local.yml --profile seed run --rm seed
+# ثم افتح:  http://localhost:3000  (المنصة)   و  http://localhost:4999  (مساعد التجربة)
+#
+# القيم السرية هنا قيم تجريبية ثابتة ومعلنة عمدًا لهذه البيئة المحلية فقط.
+# لا تستخدمها في أي خادم حقيقي؛ إعداد الإنتاج في docker-compose.prod.yml ودليل النشر.
+# =============================================================================
+
+name: istihqaq-local
+
+x-local-secrets: &local-secrets
+  JWT_SECRET: local-trial-only-jwt-secret-do-not-use-in-production
+  DATA_ENCRYPTION_KEY: Q6D/2vaDwJPEWMkQxo51iax5AoWmq+Z008RJ6bSpUrI=
+  # allowPublicKeyRetrieval: كلمة مرور MySQL 8 تُشفَّر بمفتاح يطلبه التطبيق من الخادم، ومكتبة mysql2 لا تطلبه بلا TLS إلا بإذن صريح.
+  # مقبول هنا لأن الاتصال لا يغادر شبكة Docker الداخلية.
+  DATABASE_URL: mysql://support:local-trial-db-password@mysql:3306/support_platform?allowPublicKeyRetrieval=true
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    environment:
+      MYSQL_DATABASE: support_platform
+      MYSQL_USER: support
+      MYSQL_PASSWORD: local-trial-db-password
+      MYSQL_ROOT_PASSWORD: local-trial-root-password
+    # منشورة على هذا الجهاز فقط (127.0.0.1) للفحص؛ لا تصل إليها الأجهزة الأخرى.
+    ports:
+      - "127.0.0.1:${LOCAL_DB_PORT:-33306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        ["CMD-SHELL", 'mysqladmin ping -h 127.0.0.1 -u root -p"$${MYSQL_ROOT_PASSWORD}" --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  # قاعدة اختبارات التكامل الحقيقية (server/test/db.ts). لا تعمل مع `up` العادي:
+  #   docker compose -f docker-compose.local.yml --profile test up -d mysql-test
+  # ثم npx vitest run (TEST_MYSQL_URL افتراضيًا mysql://root:istihqaq-test-root@127.0.0.1:33307). كل ملف اختبار ينشئ قاعدة
+  # فريدة بالبادئة istihqaq_t_ ويحذفها، فتعمل المسارات بالتوازي على الخدمة نفسها. البيانات في الذاكرة (tmpfs) فلا تبقى بعد الإيقاف.
+  mysql-test:
+    image: mysql:8.4
+    profiles: ["test"]
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --max-connections=500
+      - --skip-log-bin
+    environment:
+      MYSQL_ROOT_PASSWORD: istihqaq-test-root
+    ports:
+      - "127.0.0.1:${TEST_DB_PORT:-33307}:3306"
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test:
+        ["CMD-SHELL", 'mysqladmin ping -h 127.0.0.1 -u root -p"$${MYSQL_ROOT_PASSWORD}" --silent']
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+  app:
+    build: .
+    image: istihqaq-local-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      <<: *local-secrets
+      # يسمح للصورة الإنتاجية بالإقلاع بالأسرار المعلنة أعلاه. يرفضه الخادم إن كان مزود الرسائل خارج هذا الجهاز.
+      LOCAL_TRIAL: "true"
+      # الرسائل تذهب إلى مساعد التجربة (يشارك التطبيق شبكته، لذا 127.0.0.1) بدل مزود حقيقي.
+      SMS_PROVIDER: webhook
+      SMS_WEBHOOK_URL: http://127.0.0.1:4999/sms
+      SMS_WEBHOOK_TOKEN: local-trial-sms-token
+      # لا يوجد وكيل عكسي محليًا: لا تثق بترويسات X-Forwarded-*.
+      TRUST_PROXY: "false"
+      # كل الأجهزة على الشبكة المنزلية تصل عبر عنوان Docker نفسه، فتُرفع حدود العنوان الواحد للتجربة.
+      AUTH_IP_LIMIT_OTP_SEND: "1000"
+      AUTH_IP_DAILY_LIMIT_OTP_SEND: "10000"
+      AUTH_IP_LIMIT_OTP_VERIFY: "1000"
+      AUTH_IP_LIMIT_STAFF: "1000"
+    # مربوطة بهذا الجهاز وحده افتراضيًا. لفتحها من هاتفك على الشبكة نفسها شغّل بـ LOCAL_BIND_ADDRESS=0.0.0.0 (بيانات تجريبية وكلمات مرور ثابتة، فلا تفعل ذلك على شبكة عامة).
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${LOCAL_APP_PORT:-3000}:3000"
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${LOCAL_HELPER_PORT:-4999}:4999"
+    volumes:
+      - app_data:/app/data
+
+  # مساعد التجربة: بديل مزود الرسائل + لوحة الرموز وحسابات الموظفين التجريبية.
+  helper:
+    image: node:22-alpine
+    restart: unless-stopped
+    network_mode: "service:app"
+    depends_on:
+      - app
+    environment:
+      MOCK_SMS_PORT: "4999"
+      MOCK_SMS_TOKEN: local-trial-sms-token
+      LOCAL_HELPER_FILE: /helper/state/staff.json
+      LOCAL_APP_PORT: ${LOCAL_APP_PORT:-3000}
+    volumes:
+      - ./scripts/mock-sms.mjs:/helper/mock-sms.mjs:ro
+      - helper_state:/helper/state:ro
+    command: ["node", "/helper/mock-sms.mjs"]
+
+  # تجهيز البيانات التجريبية (يُشغَّل عند الطلب فقط):
+  #   docker compose -f docker-compose.local.yml --profile seed run --rm seed
+  seed:
+    profiles: ["seed"]
+    build:
+      context: .
+      target: build
+    image: istihqaq-local-tools
+    network_mode: "service:app"
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      <<: *local-secrets
+      SEED_APP_URL: http://127.0.0.1:3000
+      SEED_HELPER_URL: http://127.0.0.1:4999
+      LOCAL_HELPER_FILE: /helper/state/staff.json
+    volumes:
+      - helper_state:/helper/state
+    command: ["npx", "tsx", "scripts/seed-local.ts"]
+
+volumes:
+  mysql_data:
+  app_data:
+  helper_state:

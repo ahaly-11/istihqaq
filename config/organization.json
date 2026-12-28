@@ -1,0 +1,29 @@
+{
+  "platformNameAr": "استحقاق",
+  "nameAr": "جمعية النموذج الخيرية",
+  "nameEn": "Sample Charity Association",
+  "shortNameAr": "جمعية النموذج",
+  "logos": {
+    "horizontal": "/brand/sample/logo-horizontal.svg",
+    "square": "/brand/sample/logo-square.png",
+    "banner": "/brand/sample/banner-wide.svg"
+  },
+  "colors": {
+    "primary": "#2C4A8A",
+    "accent": "#8FA8E0",
+    "surface": "#F1F4FD",
+    "text": "#24407A",
+    "action": "#2F4FA8"
+  },
+  "contact": {
+    "email": "info@example.org",
+    "phone": "0500000000",
+    "regionAr": "المنطقة النموذجية"
+  },
+  "license": {
+    "authorityAr": "الجهة المشرفة النموذجية",
+    "number": "0000",
+    "dateHijri": "0000/00/00"
+  },
+  "website": "https://example.org"
+}

@@ -1,0 +1,47 @@
+# Services of the development container (.devcontainer/devcontainer.json). Development only:
+# the secrets below are fixed public demo values, never use them on a real server.
+name: istihqaq-devcontainer
+
+services:
+  workspace:
+    image: mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm
+    command: sleep infinity
+    volumes:
+      - ..:/workspaces/istihqaq:cached
+      # node_modules stays inside Docker: faster installs, and no clash with a node_modules on the host.
+      - node_modules:/workspaces/istihqaq/node_modules
+    environment:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+      DATABASE_URL: mysql://root:istihqaq-dev-root@mysql:3306/support_dev?allowPublicKeyRetrieval=true
+      JWT_SECRET: devcontainer-only-jwt-secret-do-not-use-in-production
+      DATA_ENCRYPTION_KEY: Q6D/2vaDwJPEWMkQxo51iax5AoWmq+Z008RJ6bSpUrI=
+      SMS_PROVIDER: console
+      # Integration tests create and drop their own databases on the same server.
+      TEST_MYSQL_URL: mysql://root:istihqaq-dev-root@mysql:3306
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  mysql:
+    image: mysql:8.4
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --max-connections=500
+      - --skip-log-bin
+    environment:
+      MYSQL_ROOT_PASSWORD: istihqaq-dev-root
+      MYSQL_DATABASE: support_dev
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        ["CMD-SHELL", 'mysqladmin ping -h 127.0.0.1 -u root -p"$${MYSQL_ROOT_PASSWORD}" --silent']
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+volumes:
+  node_modules:
+  mysql_data:
