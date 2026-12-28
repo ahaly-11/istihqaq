@@ -55,8 +55,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@fontsource/ibm-plex-sans-arabic':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/noto-naskh-arabic':
         specifier: ^5.3.1
         version: 5.3.1
@@ -798,8 +798,8 @@ packages:
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
-  '@fontsource/ibm-plex-sans-arabic@5.3.1':
-    resolution: {integrity: sha512-MGCFBnmbHH3AAsJCVVQE6MteuXGHhTub4RiRkgWog/Gqso7U1tGVQfH7Y6QgxKaF5am/b3i4g1wMvA/OpKuafw==}
+  '@fontsource/ibm-plex-sans-arabic@6.0.0':
+    resolution: {integrity: sha512-Zo9h8g2axdcdQevHzuIL+cjzl7sZAjUyY/SoYJ/5RhZkvqhA5E1GLGIQyxm+fz3cKG1XizamTOJNUI+rR4GE/w==}
 
   '@fontsource/noto-naskh-arabic@5.3.1':
     resolution: {integrity: sha512-1EDpVBD2S+vjh4UdIJl4rzV6365vvSxhmawTvRAiDWTyQMQtbA4FlDJDe8v+j1Ai24rbjyhmh0baESnrSYBrJA==}
@@ -3377,7 +3377,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.13': {}
 
-  '@fontsource/ibm-plex-sans-arabic@5.3.1': {}
+  '@fontsource/ibm-plex-sans-arabic@6.0.0': {}
 
   '@fontsource/noto-naskh-arabic@5.3.1': {}
 
