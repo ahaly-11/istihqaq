@@ -65,7 +65,7 @@
     "@trpc/react-query": "^11.37.2",
     "@types/compression": "^1.8.1",
     "@types/express": "4.17.21",
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
