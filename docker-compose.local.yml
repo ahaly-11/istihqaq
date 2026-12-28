@@ -104,7 +104,7 @@ services:
 
   # مساعد التجربة: بديل مزود الرسائل + لوحة الرموز وحسابات الموظفين التجريبية.
   helper:
-    image: node:22-alpine
+    image: node:26-alpine
     restart: unless-stopped
     network_mode: "service:app"
     depends_on:
