@@ -23,7 +23,7 @@ x-local-secrets: &local-secrets
 
 services:
   mysql:
-    image: mysql:8.4
+    image: mysql:26.10
     restart: unless-stopped
     command:
       - --character-set-server=utf8mb4
@@ -51,7 +51,7 @@ services:
   # ثم npx vitest run (TEST_MYSQL_URL افتراضيًا mysql://root:istihqaq-test-root@127.0.0.1:33307). كل ملف اختبار ينشئ قاعدة
   # فريدة بالبادئة istihqaq_t_ ويحذفها، فتعمل المسارات بالتوازي على الخدمة نفسها. البيانات في الذاكرة (tmpfs) فلا تبقى بعد الإيقاف.
   mysql-test:
-    image: mysql:8.4
+    image: mysql:26.10
     profiles: ["test"]
     restart: unless-stopped
     command:
