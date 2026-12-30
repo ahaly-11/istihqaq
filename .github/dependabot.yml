@@ -8,9 +8,12 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
-    # The Node types change together with the Node version in .nvmrc.
     ignore:
+      # The Node types change together with the Node version in .nvmrc.
       - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+      # Version 6 ships WOFF2 only, and @react-pdf/renderer fails on this font in WOFF2.
+      - dependency-name: "@fontsource/noto-naskh-arabic"
         update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
