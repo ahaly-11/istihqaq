@@ -67,6 +67,11 @@ const DECIDED_CODES = new Set<ApplicantStatusCode>([
   "reverification_due",
   "appeal_in_review",
 ]);
+/** العبارات التي وُوفق فيها على الطلب: طريق الاعتراض فيها رابط ثانوي لا إجراء تالٍ. */
+const APPROVED_CODES = new Set<ApplicantStatusCode>([
+  "approved_amount_in_approval",
+  "approved_awaiting_disbursement",
+]);
 const WITHDRAW_REASON_MIN = 5;
 const WITHDRAW_REASON_MAX = 500;
 const card = "rounded-2xl border border-slate-200 bg-white p-4 sm:p-6";
@@ -261,6 +266,14 @@ export default function ApplicantApplicationView() {
   const cardStatus: ApplicantStatus =
     resumeAction || appealAction ? { ...status, nextAction: undefined } : status;
   const appealWindow = deadlines.find(item => item.kind === "appeal_window");
+  // المهلة تُفتح مع كل قرار نهائي ويذكرها إشعاره، فمن وُوفق على طلبه يجد طريق الاعتراض أيضًا. وهو رابط ثانوي في قسم القرار
+  // لا nextAction، فلا يظهر الطلب الموافق عليه في «طلباتي» كأنه ينتظر إجراءً.
+  const approvalAppealDueAt =
+    APPROVED_CODES.has(status.code) &&
+    appealWindow &&
+    new Date(appealWindow.dueAt).getTime() > Date.now()
+      ? appealWindow.dueAt
+      : null;
   const myAppeals = myAppealsOf(myAppealsQuery.data, applicationId);
   const resubmissionEligible =
     (resubmission.data as { eligible?: unknown } | undefined)?.eligible === true;
@@ -458,6 +471,25 @@ export default function ApplicantApplicationView() {
             <p className="mt-1 text-xs text-slate-500">
               تاريخ القرار: <RiyadhDateTime value={lastDecision.decidedAt} />
             </p>
+            {approvalAppealDueAt && (
+              <div
+                data-testid="approval-appeal"
+                className="mt-4 border-t border-slate-200 pt-3 text-sm leading-6 text-slate-700"
+              >
+                <p>
+                  إن رأيت في القرار خطأً فلك أن تعترض عليه حتى{" "}
+                  <RiyadhDateTime value={approvalAppealDueAt} />. وإن قُبل اعتراضك أُلغيت الموافقة
+                  وأُعيدت دراسة القرار كله.
+                </p>
+                <Link
+                  href={`/application/${applicationId}/appeal`}
+                  className={`mt-3 ${primaryOutline}`}
+                >
+                  <Scale className="h-4 w-4" aria-hidden />
+                  قدّم اعتراضًا
+                </Link>
+              </div>
+            )}
           </section>
         )}
 

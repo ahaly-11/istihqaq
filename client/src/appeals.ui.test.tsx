@@ -1055,6 +1055,36 @@ describe("صفحة الطلب للمتقدم: الإجراء التالي للا
     expect(screen.queryByRole("link", { name: "قدّم اعتراضًا" })).toBeNull();
   });
 
+  it("من وُوفق على طلبه يجد رابط الاعتراض في قسم القرار ما دامت المهلة مفتوحة، بموعدها وأثر قبوله، وليس إجراءً تاليًا", () => {
+    for (const code of ["approved_amount_in_approval", "approved_awaiting_disbursement"]) {
+      const approved = (deadlines: unknown[]) =>
+        decidedDetail({
+          applicantStatus: { code, headlineAr: "وافقت اللجنة على طلبك", tone: "success" },
+          decisions: [{ id: 5, result: "approved", decidedAt: "2026-10-05T09:00:00Z" }],
+          deadlines,
+        });
+      s.data.details = approved([{ id: 8, kind: "appeal_window", dueAt: FUTURE, status: "open" }]);
+      render(<ApplicantApplicationView />);
+      const block = within(screen.getByTestId("applicant-decision")).getByTestId("approval-appeal");
+      expect(block.textContent).toContain("إن رأيت في القرار خطأً فلك أن تعترض عليه حتى");
+      expect(block.textContent).toContain("أُلغيت الموافقة وأُعيدت دراسة القرار كله");
+      const links = screen.getAllByRole("link", { name: "قدّم اعتراضًا" });
+      expect(links).toHaveLength(1);
+      expect(links[0].getAttribute("href")).toBe("/application/31/appeal");
+      expect(links[0].className).toContain("min-h-11");
+      expect(links[0].className).not.toContain("bg-brand-900");
+      expect(screen.queryByTestId("appeal-next-action")).toBeNull();
+      cleanup();
+      for (const deadlines of [[], [{ id: 8, kind: "appeal_window", dueAt: PAST }]]) {
+        s.data.details = approved(deadlines);
+        render(<ApplicantApplicationView />);
+        expect(screen.queryByTestId("approval-appeal")).toBeNull();
+        expect(screen.queryByRole("link", { name: "قدّم اعتراضًا" })).toBeNull();
+        cleanup();
+      }
+    }
+  });
+
   it("«نتيجة القرار» تعرض السبب المعدّ للمتقدم من القرار نفسه", () => {
     s.data.details = decidedDetail({
       decisions: [
