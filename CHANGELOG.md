@@ -7,7 +7,7 @@ Notable changes to this project. Versions follow [Semantic Versioning](https://s
 First public release.
 
 - Applications, completion requests, casework, committee voting, decisions, benefit approval, appeals and periodic review.
-- Support programs configured in the UI, with published versions, two program styles (points, conditions) four starting templates in the program editor, and six sample programs in the trial data.
+- Support programs configured in the UI, with published versions, two program styles (points, conditions), four starting templates in the program editor, and six sample programs in the trial data.
 - Ten roles, separation-of-duties rules, append-only event logs and an audit center.
 - A CSV file of the approved benefits for finance.
 - Organization branding from one file.
