@@ -45,7 +45,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { and, desc, eq, inArray } from "drizzle-orm";
-import { authenticator } from "otplib";
+import { generateSync } from "otplib";
 import {
   applicationDeadlines,
   benefitRules,
@@ -1184,7 +1184,7 @@ async function staffToken(person: StaffState): Promise<string> {
   const step = Math.floor(Date.now() / (TOTP_STEP_SECONDS * 1000));
   const verified = await call<{ next: string }>("mutation", "auth.staffVerifyTotp", {
     pendingToken: login.pendingToken,
-    code: authenticator.generate(person.totpSecret),
+    code: generateSync({ secret: person.totpSecret }),
   });
   lastTotpStep.set(person.key, step);
   if (!verified.ok)

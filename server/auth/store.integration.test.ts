@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { authenticator } from "otplib";
+import { generateSync } from "otplib";
 import { beforeAll, expect, it, vi } from "vitest";
 import { COOKIE_NAME } from "@shared/const";
 import { describeWithMysql, useTestDatabase } from "../test/db";
@@ -261,7 +261,7 @@ describeWithMysql("مخزن الدخول على MySQL حقيقية", () => {
     const created = await provisionStaffUser({ email, name: "موظف", roles: ["researcher"] });
     const step1 = await staffLogin({ email, password: created.temporaryPassword });
     if (step1.next !== "enroll_totp") throw new Error("expected enrollment");
-    const valid = authenticator.generate(step1.manualSecret.replace(/\s/g, ""));
+    const valid = generateSync({ secret: step1.manualSecret.replace(/\s/g, "") });
     const wrong = valid === "000000" ? "111111" : "000000";
     const http = () => ({
       req: { protocol: "https", headers: {} },
@@ -303,7 +303,7 @@ describeWithMysql("مخزن الدخول على MySQL حقيقية", () => {
     const step2 = await staffVerifyTotp(
       {
         pendingToken: step1.pendingToken,
-        code: authenticator.generate(step1.manualSecret.replace(/\s/g, "")),
+        code: generateSync({ secret: step1.manualSecret.replace(/\s/g, "") }),
       },
       http
     );

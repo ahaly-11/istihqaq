@@ -1,4 +1,4 @@
-import { authenticator } from "otplib";
+import { generateSync } from "otplib";
 import { describe, expect, it } from "vitest";
 import {
   formatManualSecret,
@@ -9,7 +9,9 @@ import {
 } from "./totp";
 import { organizationDisplayName } from "../_core/organization";
 
-const at = (epoch: number) => authenticator.clone({ epoch });
+const at = (epoch: number) => ({
+  generate: (secret: string) => generateSync({ secret, epoch: Math.floor(epoch / 1000) }),
+});
 const NOW = 1_790_000_000_000;
 const step = Math.floor(NOW / 30_000);
 

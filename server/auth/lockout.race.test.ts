@@ -1,6 +1,6 @@
 import { COOKIE_NAME } from "@shared/const";
 import { randomBytes } from "node:crypto";
-import { authenticator } from "otplib";
+import { generateSecret, generateSync } from "otplib";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthStore } from "./store";
 
@@ -48,8 +48,9 @@ const KEY = randomBytes(32);
 const PASSWORD = "correct-horse-battery";
 const T0 = new Date("2026-10-03T08:00:00.000Z");
 const at = (minutes: number) => new Date(T0.getTime() + minutes * 60_000);
-const SECRET = authenticator.generateSecret(20);
-const codeAt = (date: Date) => authenticator.clone({ epoch: date.getTime() }).generate(SECRET);
+const SECRET = generateSecret({ length: 20 });
+const codeAt = (date: Date) =>
+  generateSync({ secret: SECRET, epoch: Math.floor(date.getTime() / 1000) });
 const wrongCode = (date: Date) => (codeAt(date) === "000000" ? "111111" : "000000");
 const http = () => ({
   req: { protocol: "https", headers: {} },
