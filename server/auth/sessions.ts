@@ -1,7 +1,7 @@
 import { COOKIE_NAME } from "@shared/const";
 import { ForbiddenError } from "@shared/_core/errors";
 import { type Role, staffRoleSetError } from "@shared/permissions";
-import { parse as parseCookieHeader } from "cookie";
+import { parseCookie } from "cookie";
 import type { Request, Response } from "express";
 import type { User } from "../../drizzle/schema";
 import { type AuthConfig, authConfig } from "../_core/env";
@@ -95,7 +95,7 @@ export type HttpContext = { req: RequestLike; res: ResponseLike };
 export function readSessionToken(req: RequestLike): string | null {
   const header = req.headers.cookie;
   if (!header) return null;
-  const token = parseCookieHeader(header)[COOKIE_NAME];
+  const token = parseCookie(header)[COOKIE_NAME];
   return typeof token === "string" && SESSION_TOKEN_PATTERN.test(token) ? token : null;
 }
 
