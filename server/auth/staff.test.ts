@@ -1,6 +1,6 @@
 import { COOKIE_NAME } from "@shared/const";
 import { randomBytes } from "node:crypto";
-import { authenticator } from "otplib";
+import { generateSecret, generateSync } from "otplib";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { decryptSecret, encryptSecret } from "./crypto";
 import { createMemoryAuthStore } from "./memoryStore";
@@ -25,7 +25,7 @@ const T0 = new Date("2026-10-03T08:00:00.000Z");
 const MIN = 60_000;
 const at = (minutes: number) => new Date(T0.getTime() + minutes * MIN);
 const codeAt = (secret: string, date: Date) =>
-  authenticator.clone({ epoch: date.getTime() }).generate(secret);
+  generateSync({ secret, epoch: Math.floor(date.getTime() / 1000) });
 const http = (cookie?: string) => ({
   req: { protocol: "https", headers: cookie ? { cookie: `${COOKIE_NAME}=${cookie}` } : {} },
   res: { cookie: vi.fn(), clearCookie: vi.fn() },
@@ -47,7 +47,7 @@ afterAll(() => {
   if (savedEnv.DATA_ENCRYPTION_KEY === undefined) delete process.env.DATA_ENCRYPTION_KEY;
 });
 
-const TOTP_SECRET = authenticator.generateSecret(20);
+const TOTP_SECRET = generateSecret({ length: 20 });
 function setup(overrides: Record<string, unknown> = {}) {
   return createMemoryAuthStore({
     users: [

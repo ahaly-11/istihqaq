@@ -1,6 +1,6 @@
 import { COOKIE_NAME } from "@shared/const";
 import { randomBytes } from "node:crypto";
-import { authenticator } from "otplib";
+import { generateSync } from "otplib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthStore } from "./store";
 
@@ -145,7 +145,7 @@ describe("مسارات الدخول عبر tRPC", () => {
     await expect(
       anonymous.auth.staffVerifyTotp({
         pendingToken: step.pendingToken,
-        code: authenticator.generate(secret),
+        code: generateSync({ secret }),
       })
     ).resolves.toEqual({ next: "done" });
     const token = visitor.res.cookie.mock.calls[0][1] as string;
