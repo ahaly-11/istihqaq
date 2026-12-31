@@ -7,6 +7,16 @@ Open-source, Arabic (RTL) case management for charity support programs, from a f
 
 [![CI](https://github.com/ahaly-11/istihqaq/actions/workflows/ci.yml/badge.svg)](https://github.com/ahaly-11/istihqaq/actions/workflows/ci.yml)
 
+**Why this exists.** A family that asks a charity for help should learn what was decided, and why. Forms collect applications and spreadsheets store them, but neither stops someone from skipping a step or approving their own proposal. In Istihqaq (Arabic for "entitlement") the server does:
+
+- Whoever studied a case cannot vote on it, and whoever proposed an amount can never approve it.
+- Committee members vote without seeing each other's votes.
+- No final decision is recorded without a written reason. The family reads it on their phone and can appeal within a set period.
+
+It is built first for charities in Saudi Arabia, which has [more than 8,000 registered nonprofits](https://ncnp.gov.sa/ar) (December 2026). The interface is Arabic, right-to-left, and designed for phones first. It is MIT licensed and self-hosted, and every pull request runs more than 5,600 automated tests, including tests against a real MySQL server.
+
+[Overview in English](#english) · [Start the demo with one command](#en-docker) · [Screenshots](#screenshots) · [Architecture](docs/architecture.md) · [Known gaps](docs/roadmap.md)
+
 ---
 
 <a id="العربية"></a>
