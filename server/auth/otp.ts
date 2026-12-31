@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { parse as parseCookieHeader } from "cookie";
+import { parseCookie } from "cookie";
 import { nanoid } from "nanoid";
 import { randomInt } from "node:crypto";
 import { getSessionCookieOptions } from "../_core/cookies";
@@ -73,7 +73,7 @@ const OTP_DEVICE_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 export function readOtpDevice(req: RequestLike): string | null {
   const header = req.headers.cookie;
   if (!header) return null;
-  const value = parseCookieHeader(header)[OTP_DEVICE_COOKIE];
+  const value = parseCookie(header)[OTP_DEVICE_COOKIE];
   return typeof value === "string" && OTP_DEVICE_PATTERN.test(value) ? value : null;
 }
 
