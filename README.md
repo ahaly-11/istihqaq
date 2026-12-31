@@ -2,7 +2,8 @@
 
 [العربية](#العربية) · [English](#english)
 
-منصة عربية مفتوحة المصدر لبرامج الدعم في الجمعيات الخيرية، من طلب الأسرة إلى القرار والاعتراض.<br>
+منصة عربية مفتوحة المصدر لبرامج الدعم في الجمعيات الخيرية، من طلب الأسرة إلى القرار والاعتراض.
+
 Open-source, Arabic (RTL) case management for charity support programs, from a family's application to the decision and appeal.
 
 [![CI](https://github.com/ahaly-11/istihqaq/actions/workflows/ci.yml/badge.svg)](https://github.com/ahaly-11/istihqaq/actions/workflows/ci.yml)
