@@ -30,8 +30,33 @@ describe("التحقق الثنائي TOTP", () => {
     expect(verifyTotpCode(secret, at(NOW).generate(secret), null, NOW)).toBe(step);
     expect(verifyTotpCode(secret, at(NOW - 30_000).generate(secret), null, NOW)).toBe(step - 1);
     expect(verifyTotpCode(secret, at(NOW + 30_000).generate(secret), null, NOW)).toBe(step + 1);
+    // خطوتان: نافذة أوسع من المقصود بخطوة واحدة تُكشف هنا.
+    expect(verifyTotpCode(secret, at(NOW - 60_000).generate(secret), null, NOW)).toBeNull();
+    expect(verifyTotpCode(secret, at(NOW + 60_000).generate(secret), null, NOW)).toBeNull();
     expect(verifyTotpCode(secret, at(NOW - 90_000).generate(secret), null, NOW)).toBeNull();
     expect(verifyTotpCode(secret, at(NOW + 90_000).generate(secret), null, NOW)).toBeNull();
+  });
+
+  // رموز ثابتة من الملحق B في RFC 6238 (آخر ستة أرقام)، فلا يعتمد الاختبار على المكتبة التي يفحصها.
+  it.each([
+    [59, "287082"],
+    [1_111_111_109, "081804"],
+    [1_111_111_111, "050471"],
+    [1_234_567_890, "005924"],
+    [2_000_000_000, "279037"],
+  ])("يطابق رموز المعيار عند الثانية %i، حتى أول الخطوة وآخرها", (seconds, code) => {
+    const rfcSecret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"; // 12345678901234567890
+    const rfcStep = Math.floor(seconds / 30);
+    expect(verifyTotpCode(rfcSecret, code, null, seconds * 1000)).toBe(rfcStep);
+    expect(verifyTotpCode(rfcSecret, code, null, rfcStep * 30_000)).toBe(rfcStep);
+    expect(verifyTotpCode(rfcSecret, code, null, (rfcStep + 1) * 30_000 - 1)).toBe(rfcStep);
+    // مقبول طوال الخطوة التالية، ومرفوض من أول التي بعدها.
+    expect(verifyTotpCode(rfcSecret, code, null, (rfcStep + 2) * 30_000 - 1)).toBe(rfcStep);
+    expect(verifyTotpCode(rfcSecret, code, null, (rfcStep + 2) * 30_000)).toBeNull();
+    // ومن أول الخطوة السابقة، لا قبلها.
+    expect(verifyTotpCode(rfcSecret, code, null, (rfcStep - 1) * 30_000)).toBe(rfcStep);
+    if (rfcStep > 1)
+      expect(verifyTotpCode(rfcSecret, code, null, (rfcStep - 1) * 30_000 - 1)).toBeNull();
   });
 
   it("يرفض إعادة استخدام الرمز نفسه أو رمزًا أقدم من آخر خطوة مقبولة", () => {
